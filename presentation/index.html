@@ -1,0 +1,555 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>الذكاء الاصطناعي</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Readex+Pro:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #060a16;
+    --panel: rgba(255,255,255,.055);
+    --line: rgba(255,255,255,.12);
+    --ink: #f2f5fb;
+    --mute: #a9b3c9;
+    --acc: #3fe0cf;
+    --acc-soft: rgba(63,224,207,.14);
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { height: 100%; background: #000; overflow: hidden; }
+  body { font-family: "Readex Pro", system-ui, sans-serif; color: var(--ink); -webkit-font-smoothing: antialiased; }
+
+  #viewport { position: fixed; inset: 0; background: #000; overflow: hidden; }
+  #stage { position: absolute; left: 50%; top: 50%; width: 1920px; height: 1080px; overflow: hidden; background: var(--bg);
+    transform-origin: center center; }
+
+  .slide { position: absolute; inset: 0; visibility: hidden; overflow: hidden; background: var(--bg); }
+  .slide.on { visibility: visible; }
+
+  /* backgrounds */
+  .bg { position: absolute; inset: 0; overflow: hidden; }
+  .bg img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .shade-r::after { content: ""; position: absolute; inset: 0;
+    background: linear-gradient(270deg, rgba(6,10,22,.97) 0%, rgba(6,10,22,.86) 42%, rgba(6,10,22,.35) 75%, rgba(6,10,22,.15) 100%); }
+  .shade-full::after { content: ""; position: absolute; inset: 0;
+    background: radial-gradient(ellipse at 50% 40%, rgba(6,10,22,.55), rgba(6,10,22,.94) 75%); }
+  .shade-b::after { content: ""; position: absolute; inset: 0;
+    background: linear-gradient(0deg, rgba(6,10,22,1) 0%, rgba(6,10,22,.85) 40%, rgba(6,10,22,.35) 100%); }
+  .glow { position: absolute; width: 1100px; height: 1100px; border-radius: 50%; pointer-events: none;
+    background: radial-gradient(circle, rgba(63,224,207,.16), transparent 62%); }
+
+  .pad { position: absolute; inset: 0; padding: 110px 140px 120px; }
+
+  /* type */
+  .kicker { display: inline-flex; align-items: center; gap: 16px; font-size: 26px; font-weight: 500; color: var(--acc);
+    letter-spacing: 0; margin-bottom: 34px; }
+  .kicker b { font-weight: 600; font-size: 22px; padding: 6px 16px; border: 1.5px solid var(--acc); border-radius: 40px; }
+  h1 { font-size: 168px; font-weight: 700; line-height: 1.12; }
+  h2 { font-size: 88px; font-weight: 700; line-height: 1.2; margin-bottom: 30px; }
+  .lead { font-size: 36px; line-height: 1.65; color: var(--mute); font-weight: 300; max-width: 900px; }
+  .acc { color: var(--acc); }
+  .w { display: inline-block; overflow: hidden; vertical-align: top; padding-bottom: .12em; margin-bottom: -.12em; }
+  .w > span { display: inline-block; }
+
+  .chip { width: 64px; height: 64px; border-radius: 18px; background: var(--acc-soft); color: var(--acc);
+    display: grid; place-items: center; flex: none; }
+  .chip svg { width: 34px; height: 34px; }
+
+  /* split layouts */
+  .half-photo { position: absolute; top: 0; bottom: 0; left: 0; width: 44%; overflow: hidden; }
+  .half-photo img { width: 100%; height: 100%; object-fit: cover; }
+  .half-photo::after { content: ""; position: absolute; inset: 0;
+    background: linear-gradient(270deg, var(--bg) 0%, rgba(6,10,22,.0) 35%), linear-gradient(0deg, rgba(6,10,22,.35), transparent 40%); }
+  .half-text { position: absolute; top: 0; bottom: 0; right: 0; width: 58%; padding: 120px 140px 120px 60px;
+    display: flex; flex-direction: column; justify-content: center; }
+  .caption { position: absolute; left: 60px; top: 40px; font-size: 18px; color: rgba(255,255,255,.65); z-index: 2; }
+
+  /* lists */
+  .rows { display: flex; flex-direction: column; gap: 30px; margin-top: 50px; }
+  .row { display: flex; gap: 28px; align-items: center; }
+  .row h3 { font-size: 36px; font-weight: 600; margin-bottom: 4px; }
+  .row p { font-size: 27px; color: var(--mute); font-weight: 300; line-height: 1.5; }
+
+  /* cover */
+  .cover { display: flex; flex-direction: column; justify-content: center; }
+  .cover .lead { font-size: 44px; max-width: 1100px; margin-top: 26px; }
+  .by { margin-top: 70px; display: flex; align-items: center; gap: 22px; font-size: 26px; color: var(--mute); }
+  .by i { display: block; width: 70px; height: 3px; background: var(--acc); }
+
+  /* timeline */
+  .tl { position: absolute; right: 140px; left: 140px; top: 520px; }
+  .tl-line { position: absolute; top: 33px; right: 0; left: 0; height: 3px; background: var(--line); }
+  .tl-fill { position: absolute; inset: 0; background: var(--acc); transform-origin: right center; }
+  .tl-items { position: relative; display: grid; grid-template-columns: repeat(6, 1fr); gap: 28px; }
+  .tl-item .dot { width: 22px; height: 22px; border-radius: 50%; background: var(--bg); border: 4px solid var(--acc);
+    margin: 23px 0 34px; box-shadow: 0 0 0 8px rgba(63,224,207,.12); }
+  .tl-item .yr { font-size: 56px; font-weight: 700; color: var(--acc); line-height: 1; margin-bottom: 18px; }
+  .tl-item p { font-size: 25px; line-height: 1.55; color: #d7deec; font-weight: 300; }
+
+  /* how it works */
+  .rings { position: absolute; left: 110px; top: 50%; width: 760px; height: 760px; margin-top: -380px; }
+  .rings svg { width: 100%; height: 100%; overflow: visible; }
+  .rings text { font-family: "Readex Pro", sans-serif; fill: var(--ink); font-weight: 500; }
+
+  /* flow */
+  .flow { display: flex; align-items: stretch; gap: 0; margin-top: 30px; }
+  .step { flex: 1; background: var(--panel); border: 1px solid var(--line); border-radius: 28px; padding: 40px 40px 44px; }
+  .step .n { font-size: 22px; color: var(--acc); font-weight: 600; margin: 26px 0 8px; }
+  .step h3 { font-size: 40px; font-weight: 600; margin-bottom: 12px; }
+  .step p { font-size: 26px; color: var(--mute); line-height: 1.55; font-weight: 300; }
+  .arrow { width: 90px; display: grid; place-items: center; color: var(--acc); flex: none; }
+  .arrow svg { width: 46px; height: 46px; }
+  .net-wrap { display: flex; gap: 60px; align-items: center; margin-top: 50px; }
+  .net-wrap svg { width: 820px; height: 300px; flex: none; }
+  .net-wrap .lbl { font-size: 28px; color: var(--mute); line-height: 1.6; font-weight: 300; }
+  .net-wrap .lbl b { display: block; font-size: 40px; color: var(--ink); font-weight: 600; margin-bottom: 8px; }
+
+  /* llm demo */
+  .demo { margin-top: 46px; background: var(--panel); border: 1px solid var(--line); border-radius: 28px; padding: 40px 46px; }
+  .demo .q { font-size: 36px; font-weight: 500; margin-bottom: 30px; }
+  .demo .q .cursor { display: inline-block; width: 4px; height: 38px; background: var(--acc); vertical-align: middle; margin-right: 8px; animation: blink 1s steps(1) infinite; }
+  @keyframes blink { 50% { opacity: 0; } }
+  .bars { display: flex; flex-direction: column; gap: 18px; }
+  .bar { display: grid; grid-template-columns: 170px 1fr; align-items: center; gap: 24px; font-size: 28px; }
+  .bar .track { height: 18px; border-radius: 10px; background: rgba(255,255,255,.07); overflow: hidden; }
+  .bar .fill { height: 100%; border-radius: 10px; background: var(--acc); transform-origin: right center; }
+  .bar.dim .fill { background: rgba(63,224,207,.45); }
+  .demo .note { margin-top: 22px; font-size: 20px; color: var(--mute); }
+
+  /* grids */
+  .grid { display: grid; gap: 26px; margin-top: 46px; }
+  .g2 { grid-template-columns: 1fr 1fr; }
+  .g3 { grid-template-columns: repeat(3, 1fr); }
+  .g4 { grid-template-columns: repeat(4, 1fr); }
+  .card { background: rgba(10,16,32,.72); backdrop-filter: blur(10px); border: 1px solid var(--line); border-radius: 28px; padding: 34px 34px 38px; }
+  .card h3 { font-size: 34px; font-weight: 600; margin: 24px 0 10px; }
+  .card p { font-size: 25px; color: var(--mute); line-height: 1.55; font-weight: 300; }
+  .tile { display: flex; gap: 22px; align-items: center; background: var(--panel); border: 1px solid var(--line);
+    border-radius: 22px; padding: 26px 28px; font-size: 29px; font-weight: 500; }
+
+  /* business + health */
+  .duo { position: absolute; inset: 0; display: grid; grid-template-columns: 1fr 1fr; }
+  .duo .col { position: relative; overflow: hidden; }
+  .duo .col + .col { border-right: 1px solid var(--line); }
+  .duo .ph { position: absolute; inset: 0 0 auto 0; height: 520px; overflow: hidden; }
+  .duo .ph img { width: 100%; height: 100%; object-fit: cover; }
+  .duo .ph::after { content: ""; position: absolute; inset: 0; background: linear-gradient(0deg, var(--bg) 3%, rgba(6,10,22,.25) 60%, rgba(6,10,22,.1)); }
+  .duo .txt { position: absolute; right: 0; left: 0; top: 330px; padding: 0 100px; }
+  .duo h2 { font-size: 76px; margin-bottom: 30px; }
+  .duo .rows { margin-top: 10px; gap: 26px; }
+  .duo .row p { font-size: 28px; color: #d7deec; }
+
+  .center { display: flex; flex-direction: column; justify-content: center; }
+  .rule { margin-top: 44px; display: inline-flex; align-items: center; gap: 20px; padding: 22px 34px; border-radius: 22px;
+    background: var(--acc-soft); border: 1px solid rgba(63,224,207,.35); font-size: 32px; font-weight: 500; align-self: flex-start; }
+  .rule .chip { width: 52px; height: 52px; background: transparent; }
+
+  .future .card { background: rgba(6,10,22,.6); }
+  .tag { margin-top: 56px; font-size: 38px; font-weight: 500; }
+
+  .end h1 { font-size: 190px; }
+  .credits { position: absolute; right: 140px; left: 140px; bottom: 90px; font-size: 15px; line-height: 1.7; color: rgba(255,255,255,.5);
+    direction: ltr; text-align: left; }
+  .credits b { color: rgba(255,255,255,.7); font-weight: 500; }
+
+  /* chrome */
+  #progress { position: absolute; top: 0; right: 0; height: 5px; background: var(--acc); width: 0; z-index: 20; transition: width .7s cubic-bezier(.65,0,.35,1); }
+  #count { position: absolute; left: 60px; bottom: 44px; z-index: 20; font-size: 22px; color: rgba(255,255,255,.7); font-weight: 500; direction: ltr; letter-spacing: 1px; }
+  #count b { color: var(--acc); font-weight: 600; }
+  #hint { position: absolute; right: 60px; bottom: 44px; z-index: 20; font-size: 19px; color: rgba(255,255,255,.45); transition: opacity 1s; }
+</style>
+</head>
+<body>
+<div id="viewport">
+<div id="stage">
+
+  <!-- 1 cover -->
+  <section class="slide">
+    <div class="bg shade-r"><img data-a="zoom" src="assets/cover.jpg" alt=""></div>
+    <div class="pad cover">
+      <div class="kicker" data-a="up"><b>عرض تقديمي</b> نظرة شاملة في ١٢ شريحة</div>
+      <h1 data-a="words">الذكاء <span class="acc">الاصطناعي</span></h1>
+      <p class="lead" data-a="up">كيف تتعلّم الآلات، وكيف تغيّر حياتنا وأعمالنا وصحتنا</p>
+      <div class="by" data-a="up"><i></i>إبراهيم قاسم · ٢٠٢٦</div>
+    </div>
+  </section>
+
+  <!-- 2 what is AI -->
+  <section class="slide">
+    <div class="half-photo"><img data-a="zoom" src="assets/robot.jpg" alt="روبوت في معرض للذكاء الاصطناعي"></div>
+    <div class="half-text">
+      <div class="kicker" data-a="up"><b>٠١</b> التعريف</div>
+      <h2 data-a="words">ما هو الذكاء الاصطناعي؟</h2>
+      <p class="lead" data-a="up">فرع من علوم الحاسوب يبني أنظمة تؤدي مهامّ كانت تحتاج دائماً إلى ذكاء الإنسان.</p>
+      <div class="rows">
+        <div class="row" data-a="up"><span class="chip" data-ic="learn"></span><div><h3>يتعلّم</h3><p>من البيانات والتجربة، لا من قواعد مكتوبة سلفاً</p></div></div>
+        <div class="row" data-a="up"><span class="chip" data-ic="eye"></span><div><h3>يفهم</h3><p>اللغة والصور والأصوات من حوله</p></div></div>
+        <div class="row" data-a="up"><span class="chip" data-ic="bolt"></span><div><h3>يقرّر</h3><p>يتنبأ ويقترح ويتصرّف في أجزاء من الثانية</p></div></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 3 history -->
+  <section class="slide">
+    <div class="bg shade-full"><img data-a="zoom" src="assets/eniac.jpg" alt="" style="filter:grayscale(1) contrast(1.1);opacity:.55"></div>
+    <div class="pad">
+      <div class="kicker" data-a="up"><b>٠٢</b> لمحة تاريخية</div>
+      <h2 data-a="words">رحلة قصيرة عبر الزمن</h2>
+      <p class="lead" data-a="up">من سؤال فلسفي في الخمسينيات إلى أداة في جيب كل واحد منا.</p>
+      <div class="tl">
+        <div class="tl-line"><div class="tl-fill" data-a="grow"></div></div>
+        <div class="tl-items">
+          <div class="tl-item" data-a="up"><div class="dot"></div><div class="yr">1950</div><p>آلان تورنغ يسأل: هل تستطيع الآلة أن تفكّر؟</p></div>
+          <div class="tl-item" data-a="up"><div class="dot"></div><div class="yr">1956</div><p>مؤتمر دارتموث يطلق مصطلح «الذكاء الاصطناعي»</p></div>
+          <div class="tl-item" data-a="up"><div class="dot"></div><div class="yr">1997</div><p>حاسوب «ديب بلو» يهزم بطل العالم في الشطرنج</p></div>
+          <div class="tl-item" data-a="up"><div class="dot"></div><div class="yr">2012</div><p>انطلاقة التعلّم العميق في التعرّف على الصور</p></div>
+          <div class="tl-item" data-a="up"><div class="dot"></div><div class="yr">2016</div><p>«ألفا غو» يتغلّب على بطل العالم في لعبة «غو»</p></div>
+          <div class="tl-item" data-a="up"><div class="dot"></div><div class="yr">2022</div><p>«تشات جي بي تي» يضع النماذج اللغوية بين أيدي الجميع</p></div>
+        </div>
+      </div>
+    </div>
+    <div class="caption">الصورة: حاسوب ENIAC، من أوائل الحواسيب الإلكترونية</div>
+  </section>
+
+  <!-- 4 how it works -->
+  <section class="slide">
+    <div class="glow" style="left:-180px;top:-10px"></div>
+    <div class="rings">
+      <svg viewBox="0 0 760 760">
+        <g data-a="pop"><circle cx="380" cy="380" r="370" fill="rgba(63,224,207,.05)" stroke="rgba(63,224,207,.35)" stroke-width="2"/>
+          <text x="380" y="70" text-anchor="middle" font-size="34">الذكاء الاصطناعي</text></g>
+        <g data-a="pop"><circle cx="380" cy="430" r="290" fill="rgba(63,224,207,.08)" stroke="rgba(63,224,207,.5)" stroke-width="2"/>
+          <text x="380" y="200" text-anchor="middle" font-size="32">تعلّم الآلة</text></g>
+        <g data-a="pop"><circle cx="380" cy="480" r="210" fill="rgba(63,224,207,.13)" stroke="rgba(63,224,207,.7)" stroke-width="2"/>
+          <text x="380" y="335" text-anchor="middle" font-size="30">التعلّم العميق</text></g>
+        <g data-a="pop"><circle cx="380" cy="530" r="125" fill="#3fe0cf"/>
+          <text x="380" y="522" text-anchor="middle" font-size="30" style="fill:#06101a;font-weight:700">النماذج</text>
+          <text x="380" y="562" text-anchor="middle" font-size="30" style="fill:#06101a;font-weight:700">اللغوية</text></g>
+      </svg>
+    </div>
+    <div class="half-text" style="width:56%">
+      <div class="kicker" data-a="up"><b>٠٣</b> كيف يعمل؟</div>
+      <h2 data-a="words">طبقات، كلٌّ منها داخل الأخرى</h2>
+      <div class="rows" style="margin-top:20px">
+        <div class="row" data-a="up"><span class="chip" data-ic="data"></span><div><h3>تعلّم الآلة</h3><p>بدل كتابة القواعد يدوياً، يكتشف الحاسوب الأنماط من أمثلة كثيرة.</p></div></div>
+        <div class="row" data-a="up"><span class="chip" data-ic="net"></span><div><h3>التعلّم العميق</h3><p>شبكات عصبية من طبقات متعددة، مستوحاة من الدماغ، تلتقط التفاصيل وحدها.</p></div></div>
+        <div class="row" data-a="up"><span class="chip" data-ic="chat"></span><div><h3>النماذج اللغوية</h3><p>شبكات ضخمة تدرّبت على كمّ هائل من النصوص، فصارت تفهم الكلام وتكتبه.</p></div></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 5 machine learning + deep learning -->
+  <section class="slide">
+    <div class="bg" style="opacity:.16"><img data-a="zoom" src="assets/circuit.jpg" alt=""></div>
+    <div class="bg shade-full" style="background:transparent"></div>
+    <div class="pad">
+      <div class="kicker" data-a="up"><b>٠٤</b> تعلّم الآلة والتعلّم العميق</div>
+      <h2 data-a="words">من البيانات إلى القرار</h2>
+      <div class="flow">
+        <div class="step" data-a="up"><span class="chip" data-ic="data"></span><div class="n">الخطوة ١</div><h3>بيانات</h3><p>آلاف الأمثلة، مثل صور قطط وكلاب مع اسم كل صورة.</p></div>
+        <div class="arrow" data-a="pop"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5M11 6l-6 6 6 6"/></svg></div>
+        <div class="step" data-a="up"><span class="chip" data-ic="gear"></span><div class="n">الخطوة ٢</div><h3>تدريب</h3><p>النموذج يخمّن، ثم يصحّح نفسه بعد كل خطأ، مرة بعد مرة.</p></div>
+        <div class="arrow" data-a="pop"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5M11 6l-6 6 6 6"/></svg></div>
+        <div class="step" data-a="up"><span class="chip" data-ic="target"></span><div class="n">الخطوة ٣</div><h3>تنبؤ</h3><p>يتعرّف بدقة على صورة جديدة لم يرها من قبل.</p></div>
+      </div>
+      <div class="net-wrap">
+        <svg id="net" viewBox="0 0 820 300" data-a="net"></svg>
+        <div class="lbl" data-a="up"><b>الشبكة العصبية</b>مدخلات ← طبقات خفية ← مخرجات.<br>كلما زادت الطبقات، صار «التعلّم» أعمق.</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 6 language models -->
+  <section class="slide">
+    <div class="half-photo"><img data-a="zoom" src="assets/code.jpg" alt="شيفرة برمجية على شاشة"></div>
+    <div class="half-text">
+      <div class="kicker" data-a="up"><b>٠٥</b> النماذج اللغوية الكبيرة</div>
+      <h2 data-a="words">تتنبأ بالكلمة التالية</h2>
+      <p class="lead" data-a="up">تقرأ سؤالك وسياقه، ثم تختار الكلمة الأنسب، كلمة بعد كلمة، حتى تكتمل الإجابة.</p>
+      <div class="demo" data-a="up">
+        <div class="q">الذكاء الاصطناعي سيغيّر طريقة<span class="cursor"></span></div>
+        <div class="bars">
+          <div class="bar"><span>عملنا</span><div class="track"><div class="fill" data-a="bar" style="width:86%"></div></div></div>
+          <div class="bar dim"><span>تعلّمنا</span><div class="track"><div class="fill" data-a="bar" style="width:52%"></div></div></div>
+          <div class="bar dim"><span>تواصلنا</span><div class="track"><div class="fill" data-a="bar" style="width:30%"></div></div></div>
+        </div>
+        <div class="note">مثال توضيحي: النموذج يعطي كل كلمة مرشّحة درجة احتمال ويختار من الأعلى.</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 7 everyday -->
+  <section class="slide">
+    <div class="half-photo"><img data-a="zoom" src="assets/phone.jpg" alt="شخص يستخدم هاتفاً ذكياً"></div>
+    <div class="half-text">
+      <div class="kicker" data-a="up"><b>٠٦</b> الاستخدامات اليومية</div>
+      <h2 data-a="words">في حياتنا اليومية</h2>
+      <p class="lead" data-a="up">نستخدمه عشرات المرات كل يوم، غالباً دون أن ننتبه.</p>
+      <div class="grid g2">
+        <div class="tile" data-a="up"><span class="chip" data-ic="mic"></span>المساعدات الصوتية</div>
+        <div class="tile" data-a="up"><span class="chip" data-ic="globe"></span>الترجمة الفورية</div>
+        <div class="tile" data-a="up"><span class="chip" data-ic="map"></span>الخرائط والملاحة</div>
+        <div class="tile" data-a="up"><span class="chip" data-ic="play"></span>توصيات الأفلام والتسوّق</div>
+        <div class="tile" data-a="up"><span class="chip" data-ic="camera"></span>كاميرا الهاتف وتحسين الصور</div>
+        <div class="tile" data-a="up"><span class="chip" data-ic="shield"></span>كشف الرسائل المزعجة والاحتيال</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 8 business + healthcare -->
+  <section class="slide">
+    <div class="duo">
+      <div class="col">
+        <div class="ph"><img data-a="zoom" src="assets/business.jpg" alt="امرأة أعمال تدوّن ملاحظات أمام حاسوب"></div>
+        <div class="txt">
+          <div class="kicker" data-a="up"><b>٠٧</b> الأعمال</div>
+          <h2 data-a="words">في عالم الأعمال</h2>
+          <div class="rows">
+            <div class="row" data-a="up"><span class="chip" data-ic="chat"></span><p>خدمة عملاء بالمحادثة الآلية على مدار الساعة</p></div>
+            <div class="row" data-a="up"><span class="chip" data-ic="chart"></span><p>تحليل البيانات والتنبؤ بالطلب والمبيعات</p></div>
+            <div class="row" data-a="up"><span class="chip" data-ic="gear"></span><p>أتمتة المهامّ المتكررة والتقارير</p></div>
+          </div>
+        </div>
+      </div>
+      <div class="col">
+        <div class="ph"><img data-a="zoom" src="assets/health.jpg" alt="جهاز تصوير مقطعي في مستشفى"></div>
+        <div class="txt">
+          <div class="kicker" data-a="up"><b>٠٨</b> الرعاية الصحية</div>
+          <h2 data-a="words">في الطب والصحة</h2>
+          <div class="rows">
+            <div class="row" data-a="up"><span class="chip" data-ic="eye"></span><p>قراءة صور الأشعة والمساعدة في التشخيص المبكر</p></div>
+            <div class="row" data-a="up"><span class="chip" data-ic="pill"></span><p>تسريع البحث عن أدوية جديدة</p></div>
+            <div class="row" data-a="up"><span class="chip" data-ic="heart"></span><p>متابعة المرضى عن بُعد وتنبيه الطبيب مبكراً</p></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 9 benefits -->
+  <section class="slide">
+    <div class="bg shade-b"><img data-a="zoom" src="assets/lab.jpg" alt=""></div>
+    <div class="pad center" style="justify-content:flex-end">
+      <div class="kicker" data-a="up"><b>٠٩</b> الفوائد</div>
+      <h2 data-a="words">لماذا يهمّنا؟</h2>
+      <div class="grid g4">
+        <div class="card" data-a="up"><span class="chip" data-ic="bolt"></span><h3>السرعة</h3><p>ينجز في ثوانٍ ما كان يستغرق ساعات</p></div>
+        <div class="card" data-a="up"><span class="chip" data-ic="target"></span><h3>الدقة</h3><p>يلاحظ أنماطاً قد تفوت العين البشرية</p></div>
+        <div class="card" data-a="up"><span class="chip" data-ic="globe"></span><h3>الإتاحة</h3><p>خدمة متاحة للجميع، في أي وقت ومن أي مكان</p></div>
+        <div class="card" data-a="up"><span class="chip" data-ic="spark"></span><h3>الإبداع</h3><p>يحرّر وقتنا للأفكار الجديدة والابتكار</p></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 10 risks & ethics -->
+  <section class="slide">
+    <div class="bg shade-full"><img data-a="zoom" src="assets/datacenter.jpg" alt="" style="opacity:.6"></div>
+    <div class="pad center">
+      <div class="kicker" data-a="up"><b>١٠</b> المخاطر والأخلاقيات</div>
+      <h2 data-a="words">قوة كبيرة، ومسؤولية أكبر</h2>
+      <div class="grid g3">
+        <div class="tile" data-a="up"><span class="chip" data-ic="scale"></span>التحيّز في البيانات والقرارات</div>
+        <div class="tile" data-a="up"><span class="chip" data-ic="lock"></span>خصوصية بياناتنا الشخصية</div>
+        <div class="tile" data-a="up"><span class="chip" data-ic="mask"></span>التضليل والتزييف العميق</div>
+        <div class="tile" data-a="up"><span class="chip" data-ic="user"></span>تغيّر الوظائف والمهارات</div>
+        <div class="tile" data-a="up"><span class="chip" data-ic="alert"></span>الأمان وسوء الاستخدام</div>
+        <div class="tile" data-a="up"><span class="chip" data-ic="eye"></span>الشفافية: من يُحاسَب حين يخطئ؟</div>
+      </div>
+      <div class="rule" data-a="up"><span class="chip" data-ic="user"></span>القاعدة الذهبية: الإنسان يبقى صاحب القرار</div>
+    </div>
+  </section>
+
+  <!-- 11 future -->
+  <section class="slide future">
+    <div class="bg shade-r"><img data-a="zoom" src="assets/earth.jpg" alt=""></div>
+    <div class="pad center">
+      <div class="kicker" data-a="up"><b>١١</b> المستقبل</div>
+      <h2 data-a="words">إلى أين نتّجه؟</h2>
+      <div class="grid g3" style="max-width:1500px">
+        <div class="card" data-a="up"><span class="chip" data-ic="bolt"></span><h3>وكلاء أذكياء</h3><p>ينجزون مهامّ كاملة نيابةً عنّا، من الحجز إلى إعداد التقارير</p></div>
+        <div class="card" data-a="up"><span class="chip" data-ic="heart"></span><h3>طبّ شخصي</h3><p>علاج مصمَّم لكل مريض بحسب حالته وجيناته</p></div>
+        <div class="card" data-a="up"><span class="chip" data-ic="learn"></span><h3>تعليم يتكيّف</h3><p>معلّم رقمي يفهم كل طالب ويسير بسرعته</p></div>
+      </div>
+      <p class="tag" data-a="up">المستقبل لمن يتعلّم كيف <span class="acc">يعمل مع</span> الذكاء الاصطناعي.</p>
+    </div>
+  </section>
+
+  <!-- 12 closing -->
+  <section class="slide end">
+    <div class="bg shade-full"><img data-a="zoom" src="assets/cover.jpg" alt="" style="opacity:.7"></div>
+    <div class="glow" style="left:410px;top:-120px"></div>
+    <div class="pad center" style="align-items:center;text-align:center">
+      <div class="kicker" data-a="up">الخلاصة</div>
+      <h1 data-a="words">شكراً <span class="acc">لكم</span></h1>
+      <p class="lead" data-a="up" style="max-width:1500px;font-size:42px;margin-top:20px">الذكاء الاصطناعي أداة، والقيمة الحقيقية في الطريقة التي نستخدمها بها.</p>
+      <div class="rule" data-a="up" style="align-self:center"><span class="chip" data-ic="chat"></span>أسئلة ونقاش</div>
+    </div>
+    <div class="credits" data-a="fade" id="credits"></div>
+  </section>
+
+  <div id="progress"></div>
+  <div id="count"></div>
+  <div id="hint">الأسهم أو المسافة للتنقّل · F ملء الشاشة</div>
+</div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
+<script>
+(() => {
+  /* ---------- icons ---------- */
+  const P = {
+    learn: '<path d="M2 9l10-5 10 5-10 5z"/><path d="M6 11v5c3 2.5 9 2.5 12 0v-5"/>',
+    eye: '<path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>',
+    bolt: '<path d="M13 2L4 14h7l-1 8 9-12h-7z"/>',
+    data: '<ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v6c0 1.7 3.6 3 8 3s8-1.3 8-3V5"/><path d="M4 11v6c0 1.7 3.6 3 8 3s8-1.3 8-3v-6"/>',
+    net: '<circle cx="5" cy="6" r="2"/><circle cx="5" cy="18" r="2"/><circle cx="19" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><path d="M7 6.8l3.2 4.2M7 17.2l3.2-4.2M14 12h3"/>',
+    chat: '<path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1.1-4.6A8 8 0 1 1 21 12z"/><path d="M8.5 11h.01M12 11h.01M15.5 11h.01"/>',
+    gear: '<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/>',
+    target: '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/>',
+    mic: '<rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v4"/>',
+    globe: '<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/>',
+    map: '<path d="M9 4L3 6v14l6-2 6 2 6-2V4l-6 2z"/><path d="M9 4v14M15 6v14"/>',
+    play: '<rect x="3" y="4" width="18" height="16" rx="3"/><path d="M10 9l5 3-5 3z"/>',
+    camera: '<path d="M4 7h3l2-3h6l2 3h3a1 1 0 0 1 1 1v11a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V8a1 1 0 0 1 1-1z"/><circle cx="12" cy="13" r="4"/>',
+    shield: '<path d="M12 2l8 3v6c0 5-3.4 9.3-8 11-4.6-1.7-8-6-8-11V5z"/><path d="M9 12l2 2 4-4"/>',
+    chart: '<path d="M3 3v18h18"/><path d="M7 15l4-4 3 3 5-6"/>',
+    pill: '<rect x="2" y="8.5" width="20" height="7" rx="3.5" transform="rotate(-45 12 12)"/><path d="M8.5 8.5l7 7"/>',
+    heart: '<path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1-1.1a5.5 5.5 0 0 0-7.8 7.8L12 21l8.8-8.6a5.5 5.5 0 0 0 0-7.8z"/><path d="M3.5 12h4l2-3 3 6 2-3h6"/>',
+    spark: '<path d="M12 3v4M12 17v4M3 12h4M17 12h4M5.6 5.6l2.8 2.8M15.6 15.6l2.8 2.8M5.6 18.4l2.8-2.8M15.6 8.4l2.8-2.8"/>',
+    scale: '<path d="M12 3v18M7 21h10M5 7h14"/><path d="M5 7l-3 6a3 3 0 0 0 6 0zM19 7l-3 6a3 3 0 0 0 6 0z"/>',
+    lock: '<rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/>',
+    mask: '<path d="M3 6c3-1.5 15-1.5 18 0 0 7-3 12-9 12S3 13 3 6z"/><path d="M8 10h2M14 10h2M9.5 14c1.5 1 3.5 1 5 0"/>',
+    user: '<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/>',
+    alert: '<path d="M10.3 3.9L1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/><path d="M12 9v4M12 17h.01"/>'
+  };
+  document.querySelectorAll('[data-ic]').forEach(el => {
+    el.innerHTML = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">${P[el.dataset.ic] || ''}</svg>`;
+  });
+
+  /* ---------- neural network drawing ---------- */
+  const net = document.getElementById('net');
+  const layers = [3, 5, 5, 2], W = 820, H = 300, ns = 'http://www.w3.org/2000/svg';
+  // right-to-left: inputs on the right in RTL
+  const pos = layers.map((n, li) => Array.from({ length: n }, (_, k) => [W - 40 - li * ((W - 80) / (layers.length - 1)), (H / (n + 1)) * (k + 1)]));
+  let edges = '', nodes = '';
+  for (let l = 0; l < layers.length - 1; l++)
+    for (const a of pos[l]) for (const b of pos[l + 1])
+      edges += `<line class="edge" x1="${a[0]}" y1="${a[1]}" x2="${b[0]}" y2="${b[1]}" stroke="rgba(63,224,207,.35)" stroke-width="1.5"/>`;
+  pos.forEach((L, li) => L.forEach(p => nodes += `<circle class="node" cx="${p[0]}" cy="${p[1]}" r="${li === 0 || li === layers.length - 1 ? 15 : 12}" fill="${li === layers.length - 1 ? '#3fe0cf' : '#0b1426'}" stroke="#3fe0cf" stroke-width="3"/>`));
+  net.innerHTML = edges + nodes;
+
+  /* ---------- credits ---------- */
+  fetch('assets/credits.json').then(r => r.json()).then(list => {
+    document.getElementById('credits').innerHTML = '<b>Photos (Wikimedia Commons):</b> ' +
+      list.map(c => `${c.title.replace(/\.(jpe?g|png|webp)$/i, '')} by ${c.author} (${c.licence})`).join(' · ');
+  }).catch(() => {
+    document.getElementById('credits').innerHTML = '<b>Photos:</b> Wikimedia Commons, CC BY / CC BY-SA / CC0 / public domain.';
+  });
+
+  /* ---------- split headings into words ---------- */
+  document.querySelectorAll('[data-a="words"]').forEach(h => {
+    const walk = node => [...node.childNodes].forEach(n => {
+      if (n.nodeType === 3) {
+        const frag = document.createDocumentFragment();
+        n.textContent.split(/(\s+)/).forEach(part => {
+          if (!part) return;
+          if (/^\s+$/.test(part)) { frag.appendChild(document.createTextNode(' ')); return; }
+          const w = document.createElement('span'); w.className = 'w';
+          const i = document.createElement('span'); i.textContent = part; w.appendChild(i); frag.appendChild(w);
+        });
+        n.replaceWith(frag);
+      } else if (n.nodeType === 1) walk(n);
+    });
+    walk(h);
+  });
+
+  /* ---------- stage scaling ---------- */
+  const stage = document.getElementById('stage');
+  const fit = () => { const s = Math.min(innerWidth / 1920, innerHeight / 1080); stage.style.transform = `translate(-50%, -50%) scale(${s})`; };
+  addEventListener('resize', fit); fit();
+
+  /* ---------- deck ---------- */
+  const slides = [...document.querySelectorAll('.slide')];
+  const N = slides.length;
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches || !window.gsap;
+  const prog = document.getElementById('progress'), count = document.getElementById('count');
+  let cur = -1, busy = false, tl = null;
+  const pad = n => String(n).padStart(2, '0');
+
+  function entrance(s) {
+    const items = [...s.querySelectorAll('[data-a]')];
+    if (reduce) return;
+    tl = gsap.timeline({ defaults: { ease: 'power3.out' } });
+    let t = 0.15;
+    items.forEach(el => {
+      const a = el.dataset.a;
+      if (a === 'zoom') { tl.fromTo(el, { scale: 1.08 }, { scale: 1, duration: 7, ease: 'power1.out' }, 0); return; }
+      if (a === 'words') { tl.fromTo(el.querySelectorAll('.w > span'), { yPercent: 110 }, { yPercent: 0, duration: .9, stagger: .09 }, t); t += .35; return; }
+      if (a === 'up') { tl.fromTo(el, { y: 36, opacity: 0 }, { y: 0, opacity: 1, duration: .7 }, t); t += .09; return; }
+      if (a === 'fade') { tl.fromTo(el, { opacity: 0 }, { opacity: 1, duration: 1.2 }, t + .3); return; }
+      if (a === 'pop') { tl.fromTo(el, { scale: .6, opacity: 0, transformOrigin: '50% 50%' }, { scale: 1, opacity: 1, duration: .8, ease: 'back.out(1.6)' }, t); t += .16; return; }
+      if (a === 'grow') { tl.fromTo(el, { scaleX: 0 }, { scaleX: 1, duration: 2.2, ease: 'power2.inOut' }, t); return; }
+      if (a === 'bar') { tl.fromTo(el, { scaleX: 0 }, { scaleX: 1, duration: 1.1, ease: 'power2.out' }, t + .3); t += .12; return; }
+      if (a === 'net') {
+        const e = el.querySelectorAll('.edge'), n = el.querySelectorAll('.node');
+        tl.fromTo(n, { scale: 0, transformOrigin: '50% 50%' }, { scale: 1, duration: .4, stagger: .025, ease: 'back.out(2)' }, .4)
+          .fromTo(e, { opacity: 0 }, { opacity: 1, duration: .5, stagger: .004 }, .6)
+          .to(e, { stroke: 'rgba(63,224,207,.8)', duration: .4, stagger: { each: .01, repeat: -1, yoyo: true, repeatDelay: 1.5 } }, t + 1.4);
+        t += .3;
+      }
+    });
+  }
+
+  function go(i, dir = 1) {
+    if (i < 0 || i >= N || i === cur || busy) return;
+    const prev = slides[cur], next = slides[i];
+    if (tl) { tl.kill(); tl = null; }
+    next.classList.add('on');
+    next.style.zIndex = 2; if (prev) prev.style.zIndex = 1;
+    cur = i;
+    prog.style.width = ((i + 1) / N * 100) + '%';
+    count.innerHTML = `<b>${pad(i + 1)}</b> / ${pad(N)}`;
+    if (reduce || !prev) {
+      if (prev) prev.classList.remove('on');
+      if (!reduce) gsap.set(next, { clipPath: 'none' });
+      entrance(next); return;
+    }
+    busy = true;
+    // RTL: next slide wipes in from the right edge toward the left
+    const from = dir > 0 ? 'inset(0% 0% 0% 100%)' : 'inset(0% 100% 0% 0%)';
+    // hide entrance items until their animation starts
+    next.querySelectorAll('[data-a="up"],[data-a="pop"],[data-a="fade"]').forEach(el => el.style.opacity = 0);
+    gsap.fromTo(next, { clipPath: from }, { clipPath: 'inset(0% 0% 0% 0%)', duration: .75, ease: 'power3.inOut',
+      onComplete: () => { prev.classList.remove('on'); gsap.set(prev, { clearProps: 'all' }); next.style.clipPath = 'none'; busy = false; } });
+    gsap.fromTo(prev, { scale: 1, opacity: 1 }, { scale: .95, opacity: .3, x: dir > 0 ? 120 : -120, duration: .75, ease: 'power3.inOut' });
+    entrance(next);
+  }
+  const nextS = () => go(cur + 1, 1), prevS = () => go(cur - 1, -1);
+
+  addEventListener('keydown', e => {
+    const k = e.key;
+    if ([' ', 'PageDown', 'Enter', 'ArrowLeft', 'ArrowDown'].includes(k)) { e.preventDefault(); nextS(); }
+    else if (['Backspace', 'PageUp', 'ArrowRight', 'ArrowUp'].includes(k)) { e.preventDefault(); prevS(); }
+    else if (k === 'Home') go(0, -1);
+    else if (k === 'End') go(N - 1, 1);
+    else if (k === 'f' || k === 'F' || k === 'ب') {
+      document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen().catch(() => {});
+    }
+  });
+  addEventListener('click', nextS);
+  let sx = null, sy = null;
+  addEventListener('touchstart', e => { sx = e.touches[0].clientX; sy = e.touches[0].clientY; }, { passive: true });
+  addEventListener('touchend', e => {
+    if (sx === null) return;
+    const dx = e.changedTouches[0].clientX - sx, dy = e.changedTouches[0].clientY - sy; sx = null;
+    if (Math.abs(dx) > 40 && Math.abs(dx) > Math.abs(dy)) dx > 0 ? nextS() : prevS();   // RTL: swipe right = next
+  });
+  setTimeout(() => { document.getElementById('hint').style.opacity = 0; }, 6000);
+
+  go(0);
+})();
+</script>
+</body>
+</html>
